@@ -22,7 +22,7 @@ builds/adds) an entry:
    - `SignBlockEntityInject` injects `SignBlockEntity.updateSignText` at `HEAD` (sets a `@Unique` guard flag,
      `bluemapsignmarkers$inUpdateSignText`) and at `TAIL` (clears the flag) → a player edited a sign →
      `SignManager.addOrUpdate(SignHelper.createSignEntry(this, player.getStringUUID()))`. The same mixin also
-     injects `SignBlockEntity.updateText(UnaryOperator<SignText>, boolean)` at `RETURN`, gated on a `true` return
+     injects `SignBlockEntity.updateText(UnaryOperator<SignText>, SignTextSlot)` at `RETURN`, gated on a `true` return
      value and on the guard flag being `false` — `updateSignText` calls `updateText` internally, so without the
      guard a plain text edit would dispatch twice (harmless but wasteful). This second hook is what makes
      dyeing/glowing/un-glowing an already-placed sign (right-clicking it with a dye, ink sac, or glow ink sac —
@@ -229,9 +229,10 @@ signs was never actually threaded through.
   `LineGroupResolver.members` happens to already return earliest-first) and picks the **earliest-placed member with
   a non-default dye** as the winner — re-evaluated fresh on every call against the current membership snapshot, not
   cached, so removing or redyeing the winner hands off to the next-earliest dyed survivor automatically.
-- Looks up the winner's dye in a fixed `DYE_RGB` map (duplicating `net.minecraft.world.item.DyeColor
-  .getTextureDiffuseColor()`'s values from the decompiled source for the pinned Minecraft version, so this class
-  stays plain Java with no Minecraft type dependency) and combines that RGB with the **alpha byte already present in
+- Looks up the winner's dye in a fixed `DYE_RGB` map (duplicating Minecraft's 16 `DyeColor` diffuse RGB values
+  keyed by enum name — in MC 26.4 `DyeColor.getTextureDiffuseColor()` was removed from `DyeColor`, while the 16
+  `DyeColor` enum constant names stayed unchanged — so this class stays plain Java with no Minecraft type
+  dependency) and combines that RGB with the **alpha byte already present in
   the group's configured** `lineColor`/`fillColor` (via `ColorUtils.parseHex`/`toHex`) — only the hue comes from the
   dye, never the alpha.
 - Called from `SignTransitionResolver` at every join/leave-recompute call site above, for all three multi-point
